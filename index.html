@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ATHLETE STUDIO T | 走りをデザインする陸上クラブ</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #111111;
+            --text-color: #ffffff;
+            --border-color: rgba(255, 255, 255, 0.15);
+            --accent-color: #ff3333;
+        }
+        [data-theme="light"] {
+            --bg-color: #f4f4f4;
+            --text-color: #111111;
+            --border-color: rgba(0, 0, 0, 0.15);
+            --accent-color: #cc0000;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            cursor: none; /* カスタムカーソルのため非表示 */
+        }
+
+        body {
+            font-family: 'Inter', 'Noto Sans JP', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            transition: background-color 0.5s ease, color 0.5s ease;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* カスタムカーソル */
+        .cursor {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 20px;
+            height: 20px;
+            background-color: var(--text-color);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 9999;
+            transform: translate(-50%, -50%);
+            transition: width 0.3s, height 0.3s, background-color 0.3s;
+            mix-blend-mode: difference;
+        }
+        .cursor.hovered {
+            width: 60px;
+            height: 60px;
+            background-color: var(--text-color);
+        }
+
+        /* ローディング画面 */
+        .loader {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            background-color: #000;
+            z-index: 10000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #fff;
+            font-size: 5vw;
+            font-weight: 800;
+            letter-spacing: 0.1em;
+        }
+
+        /* ヘッダー */
+        header {
+            position: fixed;
+            top: 0;
+            width: 100%;
+            padding: 2rem 4rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 1000;
+            mix-blend-mode: difference;
+            color: #fff;
+        }
+        .logo { font-weight: 800; font-size: 1.5rem; letter-spacing: 2px; }
+        .controls { display: flex; gap: 2rem; font-size: 0.9rem; font-weight: 500; }
+        .theme-toggle span { cursor: pointer; opacity: 0.5; transition: 0.3s; }
+        .theme-toggle span.active { opacity: 1; pointer-events: none; }
+        .hover-target { pointer-events: auto; }
+
+        /* セクション共通 */
+        section {
+            padding: 8rem 4rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .sec-title {
+            font-size: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 4rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        .sec-title::before {
+            content: '';
+            display: block;
+            width: 40px;
+            height: 1px;
+            background-color: var(--text-color);
+        }
+
+        /* ヒーローセクション */
+        .hero {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 0 4rem;
+            border-bottom: none;
+        }
+        .hero h1 {
+            font-size: 8vw;
+            line-height: 1;
+            font-weight: 800;
+            text-transform: uppercase;
+            overflow: hidden;
+        }
+        .hero h1 span { display: inline-block; transform: translateY(100%); }
+        .hero p {
+            margin-top: 2rem;
+            font-size: 1.5vw;
+            font-weight: 500;
+            opacity: 0;
+        }
+
+        /* Aboutセクション */
+        .about-text {
+            font-size: 3vw;
+            line-height: 1.5;
+            font-weight: 600;
+        }
+        .reveal-text {
+            background: linear-gradient(to right, var(--text-color) 50%, rgba(128,128,128,0.3) 50%);
+            background-size: 200% 100%;
+            background-position: 100% 0;
+            -webkit-background-clip: text;
+            color: transparent;
+        }
+
+        /* アスリート（横スクロール）セクション */
+        .horizontal-scroll-wrapper {
+            overflow: hidden;
+            width: 100%;
+        }
+        .horizontal-container {
+            display: flex;
+            width: 300vw; /* 3枚のパネル分 */
+            height: 80vh;
+        }
+        .panel {
+            width: 100vw;
+            height: 100%;
+            padding: 0 4rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        .panel-img {
+            width: 80%;
+            height: 60%;
+            background-color: #333;
+            border-radius: 20px;
+            overflow: hidden;
+            position: relative;
+        }
+        .panel-img img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            filter: grayscale(100%);
+            transition: 0.5s;
+        }
+        .panel:hover .panel-img img { filter: grayscale(0%); transform: scale(1.05); }
+        .panel-info { margin-top: 2rem; font-size: 2rem; font-weight: 700; }
+        .panel-info span { font-size: 1rem; font-weight: 400; opacity: 0.7; display: block; }
+
+        /* 数字カウンターセクション */
+        .strengths {
+            display: flex;
+            justify-content: space-between;
+        }
+        .stat-item { text-align: left; }
+        .stat-num {
+            font-size: 6vw;
+            font-weight: 800;
+            display: flex;
+            align-items: baseline;
+        }
+        .stat-label { font-size: 1rem; margin-top: 1rem; opacity: 0.7; }
+
+        /* リスト/サービス */
+        .service-list { list-style: none; }
+        .service-list li {
+            font-size: 4vw;
+            font-weight: 700;
+            padding: 3rem 0;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+        }
+        .service-list li::after {
+            content: '';
+            position: absolute;
+            bottom: 0; left: 0;
+            width: 100%; height: 0%;
+            background: var(--text-color);
+            z-index: -1;
+            transition: 0.4s ease;
+        }
+        .service-list li:hover::after { height: 100%; }
+        .service-list li:hover { color: var(--bg-color); padding-left: 2rem; transition: 0.4s; }
+
+        /* フッター */
+        footer { padding: 4rem; text-align: center; font-size: 0.8rem; opacity: 0.5; }
+    </style>
+</head>
+<body>
+
+    <div class="cursor"></div>
+
+    <div class="loader">0%</div>
+
+    <header>
+        <div class="logo hover-target">ATHLETE STUDIO T</div>
+        <div class="controls">
+            <div class="theme-toggle hover-target">
+                <span class="light-btn">Light</span> / <span class="dark-btn active">Dark</span>
+            </div>
+            <div class="menu hover-target">Menu</div>
+        </div>
+    </header>
+
+    <section class="hero">
+        <h1 class="hero-text"><span>We Design</span></h1>
+        <h1 class="hero-text"><span>The Speed.</span></h1>
+        <p class="hero-sub">走りをデザインする</p>
+    </section>
+
+    <section class="about">
+        <div class="sec-title">About Us</div>
+        <div class="about-text reveal-text">
+            陸上競技が日常に溶け込んだ今、求められるのは心を動かす走り。<br>
+            私たちは、アスリートの情熱に寄り添うコーチングと、<br>
+            滑らかに動くバイオメカニクスを融合させ、速さと美しさを両立。<br>
+            0.01秒も妥協せず、誰も見たことのない新しい記録を創り出します。
+        </div>
+    </section>
+
+    <section class="athletes horizontal-scroll-wrapper">
+        <div class="sec-title" style="margin-left: 4rem;">Athletes / 競技実績</div>
+        <div class="horizontal-container">
+            <div class="panel">
+                <div class="panel-img hover-target">
+                    <img src="https://images.unsplash.com/photo-1552674605-db6ffd4facb5?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80" alt="Athlete 1">
+                </div>
+                <div class="panel-info"><span>01 / 100m Sprinter</span>Taro Yamada</div>
+            </div>
+            <div class="panel">
+                <div class="panel-img hover-target">
+                    <img src="https://images.unsplash.com/photo-1461896836934-ffe607ba8211?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80" alt="Athlete 2">
+                </div>
+                <div class="panel-info"><span>02 / Long Jump</span>Hanako Suzuki</div>
+            </div>
+            <div class="panel">
+                <div class="panel-img hover-target">
+                    <img src="https://images.unsplash.com/photo-1574680096145-d05b474e2155?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80" alt="Athlete 3">
+                </div>
+                <div class="panel-info"><span>03 / Marathon</span>Kenji Sato</div>
+            </div>
+        </div>
+    </section>
+
+    <section class="strengths-sec">
+        <div class="sec-title">Our Strengths</div>
+        <div class="strengths">
+            <div class="stat-item">
+                <div class="stat-num"><span class="counter" data-target="150">0</span>+</div>
+                <div class="stat-label">通算獲得メダル数</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-num"><span class="counter" data-target="45">0</span></div>
+                <div class="stat-label">所属トップアスリート</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-num"><span class="counter" data-target="12">0</span></div>
+                <div class="stat-label">設立年数</div>
+            </div>
+        </div>
+    </section>
+
+    <section class="service">
+        <div class="sec-title">Training Program</div>
+        <ul class="service-list">
+            <li class="hover-target">Sprint Design <span>短距離</span></li>
+            <li class="hover-target">Endurance Build <span>中長距離</span></li>
+            <li class="hover-target">Jump & Throw <span>跳躍・投擲</span></li>
+            <li class="hover-target">Biomechanics <span>動作解析</span></li>
+        </ul>
+    </section>
+
+    <footer>
+        &copy; 2026 ATHLETE STUDIO T. All rights reserved.
+    </footer>
+
+    <script src="https://unpkg.com/@studio-freight/lenis@1.0.34/dist/lenis.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    
+    <script>
+        // 1. スムーズスクロール (Lenis) の設定
+        const lenis = new Lenis({
+            duration: 1.2,
+            easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+            smooth: true
+        });
+        function raf(time) {
+            lenis.raf(time);
+            requestAnimationFrame(raf);
+        }
+        requestAnimationFrame(raf);
+
+        // 2. カスタムカーソル
+        const cursor = document.querySelector('.cursor');
+        const hoverTargets = document.querySelectorAll('.hover-target');
+        document.addEventListener('mousemove', (e) => {
+            gsap.to(cursor, { x: e.clientX, y: e.clientY, duration: 0.1 });
+        });
+        hoverTargets.forEach(target => {
+            target.addEventListener('mouseenter', () => cursor.classList.add('hovered'));
+            target.addEventListener('mouseleave', () => cursor.classList.remove('hovered'));
+        });
+
+        // 3. ローディングアニメーション
+        let loadProgress = 0;
+        const loaderText = document.querySelector('.loader');
+        const loadInterval = setInterval(() => {
+            loadProgress += Math.floor(Math.random() * 10) + 1;
+            if(loadProgress >= 100) {
+                loadProgress = 100;
+                clearInterval(loadInterval);
+                loaderText.innerHTML = "100%";
+                gsap.to('.loader', {
+                    yPercent: -100,
+                    duration: 1,
+                    ease: "power4.inOut",
+                    delay: 0.2,
+                    onComplete: initAnimations // ロード完了後にアニメーション発火
+                });
+            } else {
+                loaderText.innerHTML = loadProgress + "%";
+            }
+        }, 50);
+
+        // 4. ダーク/ライトモード切替
+        const lightBtn = document.querySelector('.light-btn');
+        const darkBtn = document.querySelector('.dark-btn');
+        lightBtn.addEventListener('click', () => {
+            document.body.setAttribute('data-theme', 'light');
+            lightBtn.classList.add('active');
+            darkBtn.classList.remove('active');
+        });
+        darkBtn.addEventListener('click', () => {
+            document.body.removeAttribute('data-theme');
+            darkBtn.classList.add('active');
+            lightBtn.classList.remove('active');
+        });
+
+        // アニメーション初期化関数
+        function initAnimations() {
+            gsap.registerPlugin(ScrollTrigger);
+
+            // ヒーローテキスト出現
+            gsap.to('.hero-text span', {
+                y: 0,
+                duration: 1,
+                stagger: 0.2,
+                ease: "power4.out"
+            });
+            gsap.to('.hero-sub', {
+                opacity: 1,
+                duration: 1,
+                delay: 0.8
+            });
+
+            // Aboutテキスト スクロール連動ハイライト
+            gsap.to('.reveal-text', {
+                backgroundPosition: "0% 0",
+                ease: "none",
+                scrollTrigger: {
+                    trigger: ".about",
+                    start: "top 70%",
+                    end: "bottom 50%",
+                    scrub: 1
+                }
+            });
+
+            // 横スクロールアニメーション (実績セクションのパクリ)
+            const horizontalSec = document.querySelector('.horizontal-scroll-wrapper');
+            const horizontalContainer = document.querySelector('.horizontal-container');
+            gsap.to(horizontalContainer, {
+                x: () => -(horizontalContainer.scrollWidth - window.innerWidth),
+                ease: "none",
+                scrollTrigger: {
+                    trigger: horizontalSec,
+                    pin: true,
+                    scrub: 1,
+                    start: "top top",
+                    end: () => "+=" + horizontalContainer.scrollWidth
+                }
+            });
+
+            // 数字カウンターアニメーション
+            const counters = document.querySelectorAll('.counter');
+            counters.forEach(counter => {
+                ScrollTrigger.create({
+                    trigger: ".strengths-sec",
+                    start: "top 80%",
+                    once: true,
+                    onEnter: () => {
+                        let target = +counter.getAttribute('data-target');
+                        gsap.to(counter, {
+                            innerHTML: target,
+                            duration: 2,
+                            snap: { innerHTML: 1 },
+                            ease: "power2.out"
+                        });
+                    }
+                });
+            });
+        }
+    </script>
+</body>
+</html>
